@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hybrid AI Trading Agent — Roadmap</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+  :root {
+    --bg:#070b12; --surface:#0d1420; --surface2:#111d2e; --border:#1a2740;
+    --accent:#00d4ff; --green:#10b981; --yellow:#f59e0b; --red:#ef4444;
+    --purple:#a78bfa; --text:#e2e8f0; --muted:#4a6080;
+    --mono:'JetBrains Mono',monospace; --sans:'Inter',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;padding:40px 20px 100px;}
+
+  /* USER PICKER */
+  #user-screen{max-width:440px;margin:100px auto;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:40px;text-align:center;}
+  #user-screen h2{font-size:20px;font-weight:700;margin-bottom:8px;}
+  #user-screen p{font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.7;}
+  .uname-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:10px 14px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;margin-bottom:10px;transition:border-color .2s;}
+  .uname-input:focus{border-color:var(--accent);}
+  .uname-btn{width:100%;padding:12px;background:var(--accent);color:#070b12;border:none;border-radius:4px;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;}
+  .uname-btn:hover{opacity:.85;}
+
+  /* STATUS */
+  #status-bar{max-width:800px;margin:0 auto 20px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:10px 16px;display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10px;}
+  .sdot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:background .3s;}
+  .sdot.on{background:var(--green);box-shadow:0 0 6px var(--green);}
+  .sdot.sync{background:var(--yellow);}
+  #stxt{color:var(--muted);flex:1;}
+  #ubadge{color:var(--accent);font-weight:600;}
+  .sw-btn{background:none;border:1px solid var(--border);border-radius:3px;padding:3px 8px;color:var(--muted);font-family:var(--mono);font-size:9px;cursor:pointer;transition:all .2s;}
+  .sw-btn:hover{border-color:var(--red);color:var(--red);}
+
+  /* HEADER */
+  .header{max-width:800px;margin:0 auto 36px;text-align:center;}
+  .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:14px;}
+  .header h1{font-size:clamp(28px,5vw,46px);font-weight:700;letter-spacing:-1.5px;}
+  .header h1 em{font-style:normal;color:var(--accent);}
+  .header .goal{margin-top:10px;font-size:12px;color:var(--muted);max-width:500px;margin-left:auto;margin-right:auto;line-height:1.7;}
+
+  /* STACK */
+  .stack-row{max-width:800px;margin:0 auto 30px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+  .pill{font-family:var(--mono);font-size:9px;padding:3px 9px;border-radius:3px;border:1px solid var(--border);color:var(--muted);background:var(--surface);}
+  .pill.hi{border-color:rgba(0,212,255,.3);color:var(--accent);background:rgba(0,212,255,.06);}
+
+  /* PROGRESS */
+  .progress-wrap{max-width:800px;margin:0 auto 30px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:14px 20px;display:flex;align-items:center;gap:14px;}
+  .p-label{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;white-space:nowrap;}
+  .p-bar-bg{flex:1;background:var(--border);height:3px;border-radius:2px;}
+  .p-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--purple));border-radius:2px;transition:width .5s ease;}
+  .p-pct{font-family:var(--mono);font-size:13px;color:var(--accent);min-width:40px;text-align:right;font-weight:700;}
+  .p-count{font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap;}
+
+  /* PHASES */
+  .phases{max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:6px;}
+  .phase-div{display:flex;align-items:center;gap:12px;padding:18px 0 6px;}
+  .phase-div .pdl{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;white-space:nowrap;}
+  .phase-div .pdline{flex:1;height:1px;background:var(--border);}
+
+  /* STEP */
+  .step{background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;transition:border-color .2s,box-shadow .2s;}
+  .step.open{border-color:rgba(0,212,255,.4);box-shadow:0 0 20px rgba(0,212,255,.04);}
+  .step.done{border-color:rgba(16,185,129,.35);}
+
+  .step-header{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;user-select:none;}
+  .step-header:hover{background:rgba(255,255,255,.015);}
+
+  .sn{font-family:var(--mono);font-size:10px;color:var(--muted);min-width:24px;font-weight:600;}
+  .step.open .sn{color:var(--accent);}
+  .step.done .sn{color:var(--green);}
+  .si{font-size:17px;min-width:22px;text-align:center;}
+  .st{flex:1;font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.2px;}
+  .sm{font-family:var(--mono);font-size:9px;color:var(--muted);white-space:nowrap;}
+
+  /* PHASE PROGRESS MINI */
+  .phase-mini{display:flex;align-items:center;gap:8px;margin-right:4px;}
+  .phase-mini-bar{width:60px;height:3px;background:var(--border);border-radius:2px;}
+  .phase-mini-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .3s;}
+  .phase-mini-pct{font-family:var(--mono);font-size:9px;color:var(--muted);min-width:24px;text-align:right;}
+
+  .sa{color:var(--muted);font-size:11px;transition:transform .22s;min-width:14px;text-align:center;}
+  .step.open .sa{transform:rotate(90deg);color:var(--accent);}
+
+  /* SUBSTEPS */
+  .substeps{display:none;padding:4px 18px 18px;border-top:1px solid var(--border);}
+  .step.open .substeps{display:block;}
+
+  /* TASK */
+  .task-list{margin:12px 0 0;display:flex;flex-direction:column;gap:1px;}
+  .task{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:4px;cursor:pointer;transition:background .15s;border:1px solid transparent;}
+  .task:hover{background:rgba(255,255,255,.025);border-color:var(--border);}
+
+  .task-cb{width:16px;height:16px;border:1.5px solid var(--border);border-radius:3px;margin-top:1px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .15s;color:transparent;background:transparent;}
+  .task.checked .task-cb{background:var(--green);border-color:var(--green);color:white;}
+
+  .task-text{font-size:12px;color:var(--muted);line-height:1.5;flex:1;transition:color .15s;}
+  .task.checked .task-text{color:rgba(100,116,139,.4);text-decoration:line-through;}
+  .task-who{font-family:var(--mono);font-size:9px;color:rgba(0,212,255,.5);white-space:nowrap;align-self:center;}
+
+  /* SUB SECTIONS */
+  .sub-section{margin-top:14px;}
+  .sub-section-title{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+
+  /* TAGS */
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .tag{font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:3px;}
+  .t-blue{background:rgba(0,212,255,.08);color:var(--accent);border:1px solid rgba(0,212,255,.18);}
+  .t-green{background:rgba(16,185,129,.08);color:var(--green);border:1px solid rgba(16,185,129,.2);}
+  .t-yellow{background:rgba(245,158,11,.08);color:var(--yellow);border:1px solid rgba(245,158,11,.2);}
+  .t-purple{background:rgba(167,139,250,.08);color:var(--purple);border:1px solid rgba(167,139,250,.2);}
+  .t-red{background:rgba(239,68,68,.08);color:var(--red);border:1px solid rgba(239,68,68,.2);}
+
+  /* WARN/INFO */
+  .warn{background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.18);border-radius:4px;padding:10px 14px;margin-top:10px;font-size:11px;color:var(--yellow);line-height:1.6;}
+  .info{background:rgba(0,212,255,.04);border:1px solid rgba(0,212,255,.15);border-radius:4px;padding:10px 14px;margin-top:10px;font-size:11px;color:rgba(0,212,255,.7);line-height:1.6;}
+
+  /* METRICS */
+  .metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:10px;}
+  .metric{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:8px 10px;font-family:var(--mono);font-size:10px;color:var(--muted);}
+
+  /* STRATEGY GRID */
+  .strategy-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+  @media(max-width:500px){.strategy-grid{grid-template-columns:1fr;}}
+  .strategy-card{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:12px;}
+  .strategy-card .sc-title{font-size:11px;font-weight:600;color:var(--text);margin-bottom:8px;}
+  .strategy-card .sc-item{font-size:11px;color:var(--muted);padding:3px 0;display:flex;align-items:center;gap:6px;}
+  .strategy-card .sc-item::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.4;flex-shrink:0;}
+
+  /* FOOTER */
+  .footer{max-width:800px;margin:50px auto 0;text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted);}
+  .footer span{color:var(--accent);}
+
+  /* TOAST */
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:10px 18px;font-family:var(--mono);font-size:11px;color:var(--accent);transition:transform .3s ease;z-index:999;pointer-events:none;white-space:nowrap;}
+  #toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- USER SCREEN -->
+<div id="user-screen">
+  <h2>👤 Who are you?</h2>
+  <p>Your name will show next to every task you check.<br>Both partners use the same link.</p>
+  <input class="uname-input" id="uname" type="text" placeholder="Enter your name..." maxlength="20" />
+  <button class="uname-btn" onclick="setUser()">Start Tracking</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="main-app" style="display:none">
+
+  <div id="status-bar">
+    <div class="sdot" id="sdot"></div>
+    <span id="stxt">Connecting...</span>
+    <span id="ubadge"></span>
+    <button class="sw-btn" onclick="switchUser()">Switch User</button>
+  </div>
+
+  <div class="header">
+    <div class="eyebrow">// hybrid ai demo trading agent</div>
+    <h1>The <em>Roadmap</em></h1>
+    <p class="goal">Build a demo-only AI-assisted trading agent that monitors crypto markets 24/7, detects strategy setups, uses AI/ML to filter signals, places simulated trades, manages risk, and produces performance reports.</p>
+  </div>
+
+  <div class="stack-row">
+    <span class="pill hi">Freqtrade</span><span class="pill hi">FreqAI</span>
+    <span class="pill hi">Python</span><span class="pill hi">Docker</span>
+    <span class="pill">Telegram Bot</span><span class="pill">FreqUI</span>
+    <span class="pill">TradingView</span><span class="pill">Pine Script</span>
+    <span class="pill">Claude / ChatGPT</span><span class="pill">GitHub</span>
+  </div>
+
+  <div class="progress-wrap">
+    <span class="p-label">Total Progress</span>
+    <div class="p-bar-bg"><div class="p-bar-fill" id="pBar"></div></div>
+    <span class="p-count" id="pCount">0 / 0</span>
+    <span class="p-pct" id="pPct">0%</span>
+  </div>
+
+  <div class="phases">
+
+    <!-- PHASE 1 -->
+    <div class="phase-div"><span class="pdl">Phase 1 — Setup</span><div class="pdline"></div></div>
+    <div class="step" data-id="1">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">01</span><span class="si">🐳</span>
+        <span class="st">Install & Configure Core</span>
+        <span class="sm">~2 hrs</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-1"></div></div><span class="phase-mini-pct" id="minip-1">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="task-list">
+          <div class="task" data-tid="1-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Install Freqtrade with Docker</div><div class="task-who"></div></div>
+          <div class="task" data-tid="1-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Run a sample strategy to verify install</div><div class="task-who"></div></div>
+          <div class="task" data-tid="1-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Enable dry-run mode only — no real money</div><div class="task-who"></div></div>
+          <div class="task" data-tid="1-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Connect Telegram bot for alerts and control</div><div class="task-who"></div></div>
+          <div class="task" data-tid="1-4" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Set up FreqUI dashboard</div><div class="task-who"></div></div>
+          <div class="task" data-tid="1-5" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Create GitHub repository and push first commit</div><div class="task-who"></div></div>
+        </div>
+        <div class="info">✓ Result: working demo trading bot core.</div>
+      </div>
+    </div>
+
+    <!-- PHASE 2 -->
+    <div class="phase-div"><span class="pdl">Phase 2 — Market & Data</span><div class="pdline"></div></div>
+    <div class="step" data-id="2">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">02</span><span class="si">📊</span>
+        <span class="st">Download & Prepare Historical Data</span>
+        <span class="sm">~1 day</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-2"></div></div><span class="phase-mini-pct" id="minip-2">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="sub-section">
+          <div class="sub-section-title">Initial Pairs & Timeframes</div>
+          <div class="tags">
+            <span class="tag t-blue">BTC/USDT</span><span class="tag t-blue">ETH/USDT</span>
+            <span class="tag t-purple">15m</span><span class="tag t-purple">1h</span><span class="tag t-purple">4h</span>
+          </div>
+        </div>
+        <div class="task-list" style="margin-top:14px">
+          <div class="task" data-tid="2-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Download historical OHLCV data via Freqtrade</div><div class="task-who"></div></div>
+          <div class="task" data-tid="2-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Use several years of data where possible</div><div class="task-who"></div></div>
+          <div class="task" data-tid="2-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Test across: bull market, crash, sideways conditions</div><div class="task-who"></div></div>
+          <div class="task" data-tid="2-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Include realistic fees and slippage assumptions</div><div class="task-who"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 3 -->
+    <div class="phase-div"><span class="pdl">Phase 3 — Strategy Design</span><div class="pdline"></div></div>
+    <div class="step" data-id="3">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">03</span><span class="si">🎯</span>
+        <span class="st">Build Core Strategies</span>
+        <span class="sm">~1 week</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-3"></div></div><span class="phase-mini-pct" id="minip-3">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="strategy-grid">
+          <div class="strategy-card">
+            <div class="sc-title">Strategy 1 — EMA + RSI Pullback</div>
+            <div class="sc-item">EMA trend filter</div>
+            <div class="sc-item">RSI confirmation</div>
+            <div class="sc-item">Higher-timeframe trend check</div>
+          </div>
+          <div class="strategy-card">
+            <div class="sc-title">Strategy 2 — Donchian / ATR Breakout</div>
+            <div class="sc-item">Breakout from recent high/low</div>
+            <div class="sc-item">ATR volatility filter</div>
+            <div class="sc-item">Volume confirmation</div>
+          </div>
+        </div>
+        <div class="task-list" style="margin-top:14px">
+          <div class="task" data-tid="3-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Code Strategy 1: EMA + RSI Pullback in Python</div><div class="task-who"></div></div>
+          <div class="task" data-tid="3-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Code Strategy 2: Donchian / ATR Breakout in Python</div><div class="task-who"></div></div>
+          <div class="task" data-tid="3-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Test both strategies compile without errors</div><div class="task-who"></div></div>
+          <div class="task" data-tid="3-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Plan later strategies: RSI+BB, MACD momentum</div><div class="task-who"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 4 -->
+    <div class="phase-div"><span class="pdl">Phase 4 — Backtesting</span><div class="pdline"></div></div>
+    <div class="step" data-id="4">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">04</span><span class="si">⏮️</span>
+        <span class="st">Backtest Each Strategy</span>
+        <span class="sm">~1-2 weeks</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-4"></div></div><span class="phase-mini-pct" id="minip-4">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="task-list">
+          <div class="task" data-tid="4-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Add entry and exit signal rules</div><div class="task-who"></div></div>
+          <div class="task" data-tid="4-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Add stop-loss and take-profit logic</div><div class="task-who"></div></div>
+          <div class="task" data-tid="4-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Run backtest with realistic fees included</div><div class="task-who"></div></div>
+          <div class="task" data-tid="4-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Test on multiple pairs and timeframes</div><div class="task-who"></div></div>
+          <div class="task" data-tid="4-4" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Check for look-ahead bias</div><div class="task-who"></div></div>
+          <div class="task" data-tid="4-5" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Check recursive-analysis issues</div><div class="task-who"></div></div>
+          <div class="task" data-tid="4-6" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Compare across bull / crash / sideways</div><div class="task-who"></div></div>
+          <div class="task" data-tid="4-7" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Review: Profit Factor, Drawdown, Win Rate, Sharpe</div><div class="task-who"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 5 -->
+    <div class="phase-div"><span class="pdl">Phase 5 — Risk Management</span><div class="pdline"></div></div>
+    <div class="step" data-id="5">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">05</span><span class="si">🛡️</span>
+        <span class="st">Implement Risk Rules</span>
+        <span class="sm">~3 days</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-5"></div></div><span class="phase-mini-pct" id="minip-5">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="task-list">
+          <div class="task" data-tid="5-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Demo / dry-run only — no real money at this stage</div><div class="task-who"></div></div>
+          <div class="task" data-tid="5-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Risk 0.5%–1% per trade maximum</div><div class="task-who"></div></div>
+          <div class="task" data-tid="5-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Stop-loss on every single trade — no exceptions</div><div class="task-who"></div></div>
+          <div class="task" data-tid="5-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Max 1–3 open positions at once</div><div class="task-who"></div></div>
+          <div class="task" data-tid="5-4" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Max daily loss limit enforced</div><div class="task-who"></div></div>
+          <div class="task" data-tid="5-5" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Max weekly loss limit enforced</div><div class="task-who"></div></div>
+          <div class="task" data-tid="5-6" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">No martingale, no averaging down, no size increase after losses</div><div class="task-who"></div></div>
+        </div>
+        <div class="warn">⚠️ Risk rules must be completely separate from entry signals. They are the foundation.</div>
+      </div>
+    </div>
+
+    <!-- PHASE 6 -->
+    <div class="phase-div"><span class="pdl">Phase 6 — AI / ML Layer</span><div class="pdline"></div></div>
+    <div class="step" data-id="6">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">06</span><span class="si">🤖</span>
+        <span class="st">Add FreqAI Signal Filtering</span>
+        <span class="sm">~2 weeks</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-6"></div></div><span class="phase-mini-pct" id="minip-6">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="task-list">
+          <div class="task" data-tid="6-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Score signal quality (0–1 confidence)</div><div class="task-who"></div></div>
+          <div class="task" data-tid="6-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Filter out weak / low-confidence trades</div><div class="task-who"></div></div>
+          <div class="task" data-tid="6-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Detect current market regime (trend / range / volatile)</div><div class="task-who"></div></div>
+          <div class="task" data-tid="6-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Select best strategy for current conditions</div><div class="task-who"></div></div>
+          <div class="task" data-tid="6-4" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Add feature inputs: RSI, ADX, ATR, EMA dist., Volume, Candle size</div><div class="task-who"></div></div>
+        </div>
+        <div class="warn">⚠️ AI should filter and improve the strategy — not randomly decide trades on its own.</div>
+      </div>
+    </div>
+
+    <!-- PHASE 7 -->
+    <div class="phase-div"><span class="pdl">Phase 7 — Dry-Run Forward Test</span><div class="pdline"></div></div>
+    <div class="step" data-id="7">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">07</span><span class="si">🧪</span>
+        <span class="st">Live Market Simulation</span>
+        <span class="sm">2–4 weeks</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-7"></div></div><span class="phase-mini-pct" id="minip-7">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="task-list">
+          <div class="task" data-tid="7-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Run bot on live market data in dry-run mode</div><div class="task-who"></div></div>
+          <div class="task" data-tid="7-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Log every signal generated</div><div class="task-who"></div></div>
+          <div class="task" data-tid="7-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Log every simulated trade taken</div><div class="task-who"></div></div>
+          <div class="task" data-tid="7-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Log every rejected signal and why</div><div class="task-who"></div></div>
+          <div class="task" data-tid="7-4" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Compare dry-run results with backtest results</div><div class="task-who"></div></div>
+        </div>
+        <div class="warn">⚠️ If backtest and dry-run results differ greatly, fix the system before continuing.</div>
+      </div>
+    </div>
+
+    <!-- PHASE 8 -->
+    <div class="phase-div"><span class="pdl">Phase 8 — TradingView</span><div class="pdline"></div></div>
+    <div class="step" data-id="8">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">08</span><span class="si">📈</span>
+        <span class="st">Pine Script Visual Confirmation</span>
+        <span class="sm">~1 week</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-8"></div></div><span class="phase-mini-pct" id="minip-8">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="info">ℹ️ TradingView is for visual confirmation only — not the main execution engine.</div>
+        <div class="task-list">
+          <div class="task" data-tid="8-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Recreate best strategy in Pine Script</div><div class="task-who"></div></div>
+          <div class="task" data-tid="8-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Add buy/sell markers to chart</div><div class="task-who"></div></div>
+          <div class="task" data-tid="8-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Run TradingView Strategy Tester</div><div class="task-who"></div></div>
+          <div class="task" data-tid="8-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Compare TradingView signals vs Freqtrade signals</div><div class="task-who"></div></div>
+          <div class="task" data-tid="8-4" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Optional: enable webhook alerts for cross-validation</div><div class="task-who"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 9 -->
+    <div class="phase-div"><span class="pdl">Phase 9 — AI Weekly Review</span><div class="pdline"></div></div>
+    <div class="step" data-id="9">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">09</span><span class="si">🧠</span>
+        <span class="st">Structured Weekly AI Review</span>
+        <span class="sm">every week</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-9"></div></div><span class="phase-mini-pct" id="minip-9">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="task-list">
+          <div class="task" data-tid="9-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Which strategy performed best this week?</div><div class="task-who"></div></div>
+          <div class="task" data-tid="9-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Which market regime caused the most losses?</div><div class="task-who"></div></div>
+          <div class="task" data-tid="9-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Did FreqAI filtering actually improve results?</div><div class="task-who"></div></div>
+          <div class="task" data-tid="9-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Were the rejected signals actually bad trades?</div><div class="task-who"></div></div>
+          <div class="task" data-tid="9-4" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">What should be tested differently next week?</div><div class="task-who"></div></div>
+        </div>
+        <div class="warn">⚠️ Every new version must be backtested before activation. Never deploy untested changes.</div>
+      </div>
+    </div>
+
+    <!-- PHASE 10 -->
+    <div class="phase-div"><span class="pdl">Phase 10 — VPS Deployment</span><div class="pdline"></div></div>
+    <div class="step" data-id="10">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">10</span><span class="si">🖥️</span>
+        <span class="st">24/7 Demo on VPS</span>
+        <span class="sm">~1 day</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-10"></div></div><span class="phase-mini-pct" id="minip-10">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="task-list">
+          <div class="task" data-tid="10-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Rent a cheap VPS (DigitalOcean / Hetzner ~$5/mo)</div><div class="task-who"></div></div>
+          <div class="task" data-tid="10-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Deploy Freqtrade with Docker on VPS</div><div class="task-who"></div></div>
+          <div class="task" data-tid="10-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Keep dry-run mode active — no real money</div><div class="task-who"></div></div>
+          <div class="task" data-tid="10-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Enable Telegram alerts</div><div class="task-who"></div></div>
+          <div class="task" data-tid="10-4" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Set up logs and automatic backups</div><div class="task-who"></div></div>
+          <div class="task" data-tid="10-5" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Secure all API keys — env variables, never hardcoded</div><div class="task-who"></div></div>
+          <div class="task" data-tid="10-6" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Monitor uptime</div><div class="task-who"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 11 -->
+    <div class="phase-div"><span class="pdl">Phase 11 — 3-Month Demo Evaluation</span><div class="pdline"></div></div>
+    <div class="step" data-id="11">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="sn">11</span><span class="si">🏁</span>
+        <span class="st">Official 3-Month Demo Test</span>
+        <span class="sm">3 months</span>
+        <div class="phase-mini"><div class="phase-mini-bar"><div class="phase-mini-fill" id="mini-11"></div></div><span class="phase-mini-pct" id="minip-11">0%</span></div>
+        <span class="sa">▶</span>
+      </div>
+      <div class="substeps">
+        <div class="task-list">
+          <div class="task" data-tid="11-0" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">No real money — demo only</div><div class="task-who"></div></div>
+          <div class="task" data-tid="11-1" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">No random strategy changes mid-run</div><div class="task-who"></div></div>
+          <div class="task" data-tid="11-2" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Weekly review only — no daily tinkering</div><div class="task-who"></div></div>
+          <div class="task" data-tid="11-3" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Every trade must be logged and timestamped</div><div class="task-who"></div></div>
+          <div class="task" data-tid="11-4" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Compare results against simple buy-and-hold BTC</div><div class="task-who"></div></div>
+          <div class="task" data-tid="11-5" onclick="checkTask(this)"><div class="task-cb">✓</div><div class="task-text">Compare mechanical-only vs AI-filtered results</div><div class="task-who"></div></div>
+        </div>
+        <div class="info">✓ After 3 months of consistent demo results, you have real data to decide on live trading.</div>
+      </div>
+    </div>
+
+  </div><!-- /phases -->
+
+  <div class="footer">
+    <div style="margin-bottom:6px;color:var(--accent)">Changes sync in real-time · Both users see updates instantly</div>
+    <span>Demo only — no real money until Phase 11 is finished</span>
+  </div>
+
+</div><!-- /main-app -->
+
+<script>
+// ═══════════════════════════════════════════
+//  FIREBASE — config hardcoded
+// ═══════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyApzdLMBH5jA0waJHjs6TMjhlRd26B_rqs",
+  authDomain: "mrcrab-process.firebaseapp.com",
+  databaseURL: "https://mrcrab-process-default-rtdb.firebaseio.com",
+  projectId: "mrcrab-process",
+  storageBucket: "mrcrab-process.firebasestorage.app",
+  messagingSenderId: "1088467365472",
+  appId: "1:1088467365472:web:8ff0e1731962fc30541d05"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+let currentUser = null;
+
+// Task counts per phase
+const phaseTasks = {
+  1:6, 2:4, 3:4, 4:8, 5:7, 6:5, 7:5, 8:5, 9:5, 10:7, 11:6
+};
+const TOTAL_TASKS = Object.values(phaseTasks).reduce((a,b)=>a+b,0);
+
+// ── CONNECTION STATUS ──
+db.ref('.info/connected').on('value', snap => {
+  const on = snap.val();
+  const dot = document.getElementById('sdot');
+  const txt = document.getElementById('stxt');
+  if(dot) dot.className = 'sdot ' + (on ? 'on' : '');
+  if(txt) txt.textContent = on ? 'Live sync active' : 'Reconnecting...';
+});
+
+// ── USER ──
+function setUser() {
+  const name = document.getElementById('uname').value.trim();
+  if(!name){ showToast('Enter your name first'); return; }
+  currentUser = name;
+  localStorage.setItem('tr_user', name);
+  document.getElementById('ubadge').textContent = name;
+  document.getElementById('user-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  startListening();
+}
+
+function switchUser() {
+  localStorage.removeItem('tr_user');
+  currentUser = null;
+  document.getElementById('ubadge').textContent = '';
+  document.getElementById('uname').value = '';
+  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('user-screen').style.display = 'block';
+}
+
+// ── FIREBASE LISTENER ──
+function startListening() {
+  db.ref('roadmap').on('value', snap => {
+    const data = snap.val() || {};
+    applyState(data);
+  });
+}
+
+function applyState(data) {
+  document.querySelectorAll('.task').forEach(task => {
+    const tid = task.dataset.tid;
+    const key = tid.replace('-','_');
+    const phaseId = tid.split('-')[0];
+    const taskData = (data['p'+phaseId] && data['p'+phaseId][key]) || {};
+
+    if(taskData.checked) {
+      task.classList.add('checked');
+    } else {
+      task.classList.remove('checked');
+    }
+    const whoEl = task.querySelector('.task-who');
+    if(whoEl) whoEl.textContent = taskData.checked && taskData.who ? taskData.who : '';
+  });
+  updateAllProgress(data);
+}
+
+// ── TOGGLE ──
+function toggleStep(header) {
+  const step = header.closest('.step');
+  const wasOpen = step.classList.contains('open');
+  document.querySelectorAll('.step.open').forEach(s => s.classList.remove('open'));
+  if(!wasOpen) step.classList.add('open');
+}
+
+// ── CHECK TASK ──
+function checkTask(task) {
+  if(!currentUser){ showToast('Enter your name first'); return; }
+  const tid = task.dataset.tid;
+  const key = tid.replace('-','_');
+  const phaseId = tid.split('-')[0];
+  const isChecked = !task.classList.contains('checked');
+
+  const dot = document.getElementById('sdot');
+  if(dot) dot.className = 'sdot sync';
+
+  db.ref('roadmap/p' + phaseId + '/' + key).set({
+    checked: isChecked,
+    who: isChecked ? currentUser : '',
+    time: new Date().toISOString()
+  }).catch(e => showToast('Error: ' + e.message));
+}
+
+// ── PROGRESS ──
+function updateAllProgress(data) {
+  let totalDone = 0;
+
+  Object.keys(phaseTasks).forEach(pid => {
+    const phaseData = data['p'+pid] || {};
+    let done = 0;
+    const total = phaseTasks[pid];
+    for(let i=0; i<total; i++){
+      const key = pid + '_' + i;
+      if(phaseData[key] && phaseData[key].checked) done++;
+    }
+    const pct = total > 0 ? Math.round((done/total)*100) : 0;
+    const miniBar = document.getElementById('mini-'+pid);
+    const miniPct = document.getElementById('minip-'+pid);
+    if(miniBar) miniBar.style.width = pct + '%';
+    if(miniPct) miniPct.textContent = pct + '%';
+
+    // mark step done
+    const step = document.querySelector('.step[data-id="'+pid+'"]');
+    if(step) {
+      if(done === total && total > 0) step.classList.add('done');
+      else step.classList.remove('done');
+    }
+
+    totalDone += done;
+  });
+
+  const totalPct = Math.round((totalDone / TOTAL_TASKS) * 100);
+  const bar = document.getElementById('pBar');
+  const pct_el = document.getElementById('pPct');
+  const cnt_el = document.getElementById('pCount');
+  if(bar) bar.style.width = totalPct + '%';
+  if(pct_el) pct_el.textContent = totalPct + '%';
+  if(cnt_el) cnt_el.textContent = totalDone + ' / ' + TOTAL_TASKS;
+}
+
+// ── TOAST ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── ENTER KEY ──
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && document.getElementById('user-screen').style.display !== 'none') setUser();
+});
+
+// ── AUTO LOGIN ──
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('tr_user');
+  if(saved) {
+    document.getElementById('uname').value = saved;
+    setUser();
+  }
+});
+</script>
+</body>
+</html>
